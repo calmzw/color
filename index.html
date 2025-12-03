@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>猜颜色游戏 - 世界游戏大全51</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#667eea">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+</head>
+<body class="light-theme">
+    <!-- 设备检测与切换提示 -->
+    <div class="device-switch-banner">
+        <div class="switch-content">
+            <i class="fas fa-mobile-alt"></i>
+            <span>当前为移动端视图</span>
+            <button id="view-desktop" class="switch-btn">切换到桌面视图</button>
+            <button class="close-switch"><i class="fas fa-times"></i></button>
+        </div>
+    </div>
+    
+    <!-- 粒子画布 -->
+    <canvas id="particles-canvas"></canvas>
+    
+    <!-- 移动端底部导航栏 -->
+    <nav class="mobile-nav">
+        <button class="mobile-nav-btn active" data-action="colors">
+            <i class="fas fa-palette"></i>
+            <span>颜色</span>
+        </button>
+        <button class="mobile-nav-btn" data-action="game">
+            <i class="fas fa-gamepad"></i>
+            <span>游戏</span>
+        </button>
+        <button class="mobile-nav-btn" data-action="history">
+            <i class="fas fa-history"></i>
+            <span>记录</span>
+        </button>
+        <button class="mobile-nav-btn" data-action="stats">
+            <i class="fas fa-chart-bar"></i>
+            <span>统计</span>
+        </button>
+        <button class="mobile-nav-btn" data-action="settings">
+            <i class="fas fa-cog"></i>
+            <span>设置</span>
+        </button>
+    </nav>
+    
+    <div class="game-container">
+        <header>
+            <div class="header-top">
+                <h1><i class="fas fa-gamepad"></i> 猜颜色游戏</h1>
+                <div class="header-controls">
+                    <button id="theme-toggle" class="icon-btn" title="切换主题">
+                        <i class="fas fa-moon"></i>
+                    </button>
+                    <button id="stats-btn" class="icon-btn" title="游戏统计">
+                        <i class="fas fa-chart-bar"></i>
+                    </button>
+                    <button id="menu-toggle" class="icon-btn mobile-only" title="菜单">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- 移动端专用设置条 -->
+            <div class="mobile-settings-bar">
+                <div class="mobile-settings-grid">
+                    <div class="mobile-setting">
+                        <label for="mobile-difficulty"><i class="fas fa-chart-line"></i></label>
+                        <select id="mobile-difficulty">
+                            <option value="easy">初级</option>
+                            <option value="medium" selected>中级</option>
+                            <option value="hard">高级</option>
+                            <option value="expert">专家</option>
+                        </select>
+                    </div>
+                    <div class="mobile-setting">
+                        <label for="mobile-attempts"><i class="fas fa-redo"></i></label>
+                        <select id="mobile-attempts">
+                            <option value="5">5次</option>
+                            <option value="8" selected>8次</option>
+                            <option value="10">10次</option>
+                            <option value="12">12次</option>
+                        </select>
+                    </div>
+                    <div class="mobile-toggle">
+                        <input type="checkbox" id="mobile-duplicates" checked>
+                        <label for="mobile-duplicates">重复</label>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div class="main-content">
+            <!-- 左侧：游戏控制区 -->
+            <div class="left-panel mobile-panel" data-panel="colors">
+                <!-- 游戏信息与设置 -->
+                <div class="game-settings">
+                    <div class="settings-group">
+                        <div class="setting-item">
+                            <label for="difficulty"><i class="fas fa-chart-line"></i> 难度：</label>
+                            <select id="difficulty">
+                                <option value="easy">初级 (4色)</option>
+                                <option value="medium" selected>中级 (6色)</option>
+                                <option value="hard">高级 (8色)</option>
+                                <option value="expert">专家 (12色)</option>
+                            </select>
+                        </div>
+                        
+                        <div class="setting-item">
+                            <label for="max-attempts"><i class="fas fa-redo"></i> 尝试次数：</label>
+                            <select id="max-attempts">
+                                <option value="5">5次</option>
+                                <option value="6">6次</option>
+                                <option value="7">7次</option>
+                                <option value="8" selected>8次</option>
+                                <option value="9">9次</option>
+                                <option value="10">10次</option>
+                                <option value="12">12次</option>
+                                <option value="15">15次</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="settings-group">
+                        <div class="toggle-options">
+                            <label class="option-toggle">
+                                <input type="checkbox" id="allow-duplicates" checked>
+                                <span class="toggle-slider"></span>
+                                <span>允许颜色重复</span>
+                            </label>
+                            
+                            <label class="option-toggle">
+                                <input type="checkbox" id="sound-toggle" checked>
+                                <span class="toggle-slider"></span>
+                                <span>音效</span>
+                            </label>
+                            
+                            <label class="option-toggle">
+                                <input type="checkbox" id="vibration-toggle">
+                                <span class="toggle-slider"></span>
+                                <span>震动反馈</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 游戏状态 -->
+                <div class="game-status">
+                    <div class="status-card">
+                        <div class="status-icon"><i class="fas fa-clock"></i></div>
+                        <div class="status-content">
+                            <div class="status-label">游戏时间</div>
+                            <div class="status-value" id="timer-display">00:00</div>
+                        </div>
+                    </div>
+                    
+                    <div class="status-card">
+                        <div class="status-icon"><i class="fas fa-history"></i></div>
+                        <div class="status-content">
+                            <div class="status-label">尝试次数</div>
+                            <div class="status-value"><span id="attempt-count">0</span>/<span id="max-attempts-display">8</span></div>
+                        </div>
+                    </div>
+                    
+                    <div class="status-card">
+                        <div class="status-icon"><i class="fas fa-trophy"></i></div>
+                        <div class="status-content">
+                            <div class="status-label">最佳成绩</div>
+                            <div class="status-value" id="best-score">--</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 颜色选择区 -->
+                <div class="color-palette">
+                    <div class="section-header">
+                        <h3><i class="fas fa-palette"></i> 选择颜色</h3>
+                        <div class="color-count">已选: <span id="selected-count">0</span>/<span id="total-count">4</span></div>
+                    </div>
+                    
+                    <div class="color-options">
+                        <!-- 颜色选项动态生成 -->
+                    </div>
+                    
+                    <div class="drag-hint">
+                        <i class="fas fa-mouse-pointer"></i> <span class="desktop-only">点击或拖动颜色到下方槽位</span>
+                        <i class="fas fa-hand-point-up"></i> <span class="mobile-only">点击颜色后点击下方圆圈</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 中间：游戏主区域 -->
+            <div class="center-panel mobile-panel active" data-panel="game">
+                <!-- 颜色槽位 -->
+                <div class="selection-area">
+                    <div class="selection-slots">
+                        <!-- 颜色槽位动态生成 -->
+                    </div>
+                    
+                    <div class="selection-hint">
+                        <i class="fas fa-info-circle"></i> 点击上方颜色，然后点击下方圆圈放置
+                    </div>
+                </div>
+
+                <!-- 操作按钮 -->
+                <div class="action-buttons">
+                    <button id="submit-guess" class="btn-primary" disabled>
+                        <i class="fas fa-paper-plane"></i> <span class="btn-text">提交猜测</span>
+                    </button>
+                    <button id="clear-selection" class="btn-secondary">
+                        <i class="fas fa-eraser"></i> <span class="btn-text">清空选择</span>
+                    </button>
+                    <button id="restart-btn" class="btn-secondary">
+                        <i class="fas fa-redo"></i> <span class="btn-text">重新开始</span>
+                    </button>
+                    <button id="rules-btn" class="btn-secondary">
+                        <i class="fas fa-question-circle"></i> <span class="btn-text">游戏规则</span>
+                    </button>
+                </div>
+
+                <!-- 游戏历史 -->
+                <div class="game-history">
+                    <div class="section-header">
+                        <h3><i class="fas fa-history"></i> 猜测记录</h3>
+                        <div class="history-count">已尝试: <span id="history-count">0</span>次</div>
+                    </div>
+                    
+                    <div class="history-container">
+                        <!-- 历史记录动态生成 -->
+                    </div>
+                    
+                    <div class="history-hint" id="history-hint">
+                        <i class="fas fa-info-circle"></i> 还没有猜测记录
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右侧：反馈与信息区 -->
+            <div class="right-panel mobile-panel" data-panel="stats">
+                <!-- 游戏反馈 -->
+                <div class="feedback-area">
+                    <div class="section-header">
+                        <h3><i class="fas fa-comments"></i> 游戏反馈</h3>
+                    </div>
+                    
+                    <div class="feedback-container">
+                        <div class="current-feedback">
+                            <p id="feedback-text">请选择颜色开始游戏</p>
+                            <div class="feedback-visual" id="feedback-visual">
+                                <!-- 反馈可视化 -->
+                            </div>
+                        </div>
+                        
+                        <div class="feedback-hints">
+                            <div class="hint-item">
+                                <span class="hint-icon"><i class="fas fa-lightbulb"></i></span>
+                                <span class="hint-text">提示：从不同颜色开始试探</span>
+                            </div>
+                            <div class="hint-item">
+                                <span class="hint-icon"><i class="fas fa-mouse-pointer"></i></span>
+                                <span class="hint-text desktop-only">支持点击和拖放操作</span>
+                                <span class="hint-text mobile-only">点击颜色后点击圆圈放置</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="progress-container">
+                        <div class="progress-label">游戏进度</div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="progress-fill" style="width: 0%"></div>
+                        </div>
+                        <div class="progress-text"><span id="progress-text">0%</span></div>
+                    </div>
+                </div>
+
+                <!-- 游戏统计 -->
+                <div class="quick-stats">
+                    <h3><i class="fas fa-chart-bar"></i> 快速统计</h3>
+                    <div class="stats-grid">
+                        <div class="stat-item">
+                            <span class="stat-name">总游戏</span>
+                            <span class="stat-value" id="total-games">0</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-name">胜利</span>
+                            <span class="stat-value" id="total-wins">0</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-name">胜率</span>
+                            <span class="stat-value" id="win-rate">0%</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-name">平均尝试</span>
+                            <span class="stat-value" id="avg-attempts">--</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 操作提示 -->
+                <div class="quick-tips">
+                    <h3><i class="fas fa-info-circle"></i> 操作提示</h3>
+                    <ul class="tips-list">
+                        <li><i class="fas fa-check-circle"></i> 点击颜色后点击槽位放置</li>
+                        <li><i class="fas fa-check-circle"></i> 拖放颜色到槽位更快捷</li>
+                        <li><i class="fas fa-check-circle"></i> 点击已选颜色可重新选择</li>
+                        <li><i class="fas fa-check-circle"></i> 选择4-5个颜色后提交</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 规则说明模态框 -->
+    <div id="rules-modal" class="modal">
+        <div class="modal-content">
+            <h2><i class="fas fa-book"></i> 游戏规则</h2>
+            <div class="rules-list">
+                <div class="rule-item">
+                    <div class="rule-icon">1</div>
+                    <p>系统随机生成一个由4-5种颜色组成的密码序列</p>
+                </div>
+                <div class="rule-item">
+                    <div class="rule-icon">2</div>
+                    <p>你可以设置5-15次尝试机会</p>
+                </div>
+                <div class="rule-item">
+                    <div class="rule-icon">3</div>
+                    <p>每次猜测后，系统会给出反馈：</p>
+                    <ul class="feedback-examples">
+                        <li><span class="feedback-dot-example black"></span> 黑色圆点：颜色和位置都正确</li>
+                        <li><span class="feedback-dot-example white"></span> 白色圆点：颜色正确但位置错误</li>
+                    </ul>
+                </div>
+                <div class="rule-item">
+                    <div class="rule-icon">4</div>
+                    <p>可以在设置中选择是否允许颜色重复</p>
+                </div>
+                <div class="rule-item">
+                    <div class="rule-icon">5</div>
+                    <p>支持点击和拖放操作选择颜色</p>
+                </div>
+            </div>
+            <button id="close-rules" class="btn-primary"><i class="fas fa-times"></i> 关闭</button>
+        </div>
+    </div>
+
+    <!-- 统计信息模态框 -->
+    <div id="stats-modal" class="modal">
+        <div class="modal-content">
+            <h2><i class="fas fa-chart-bar"></i> 游戏统计</h2>
+            <div class="stats-grid-modal">
+                <div class="stat-card">
+                    <div class="stat-icon"><i class="fas fa-trophy"></i></div>
+                    <div class="stat-value" id="stats-total-games">0</div>
+                    <div class="stat-label">总游戏次数</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon"><i class="fas fa-star"></i></div>
+                    <div class="stat-value" id="stats-total-wins">0</div>
+                    <div class="stat-label">胜利次数</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon"><i class="fas fa-percentage"></i></div>
+                    <div class="stat-value" id="stats-win-rate">0%</div>
+                    <div class="stat-label">胜率</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon"><i class="fas fa-history"></i></div>
+                    <div class="stat-value" id="stats-avg-attempts">--</div>
+                    <div class="stat-label">平均尝试次数</div>
+                </div>
+            </div>
+            
+            <div class="stats-section">
+                <h3><i class="fas fa-medal"></i> 最佳成绩</h3>
+                <div class="best-scores">
+                    <div class="score-item">
+                        <span class="difficulty-name">初级</span>
+                        <span class="score-value" id="best-easy">--</span>
+                    </div>
+                    <div class="score-item">
+                        <span class="difficulty-name">中级</span>
+                        <span class="score-value" id="best-medium">--</span>
+                    </div>
+                    <div class="score-item">
+                        <span class="difficulty-name">高级</span>
+                        <span class="score-value" id="best-hard">--</span>
+                    </div>
+                    <div class="score-item">
+                        <span class="difficulty-name">专家</span>
+                        <span class="score-value" id="best-expert">--</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="modal-actions">
+                <button id="close-stats" class="btn-secondary"><i class="fas fa-times"></i> 关闭</button>
+                <button id="reset-stats" class="btn-danger"><i class="fas fa-trash"></i> 重置统计</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 游戏结果弹窗 -->
+    <div id="result-modal" class="modal">
+        <div class="modal-content result-content">
+            <div class="result-header">
+                <div class="result-icon" id="result-icon"></div>
+                <h2 id="result-title"></h2>
+            </div>
+            
+            <div class="result-body">
+                <p id="result-message"></p>
+                
+                <div class="result-stats">
+                    <div class="stat-item">
+                        <span class="stat-name">用时</span>
+                        <span class="stat-value" id="result-time">00:00</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-name">尝试次数</span>
+                        <span class="stat-value" id="result-attempts">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-name">难度</span>
+                        <span class="stat-value" id="result-difficulty">中级</span>
+                    </div>
+                </div>
+                
+                <div class="answer-section">
+                    <p>正确答案：</p>
+                    <div class="answer-display" id="answer-display"></div>
+                </div>
+                
+                <div class="record-badge" id="record-badge">
+                    <i class="fas fa-trophy"></i> 新记录!
+                </div>
+            </div>
+            
+            <div class="result-actions">
+                <button id="play-again" class="btn-primary">
+                    <i class="fas fa-play"></i> 再玩一次
+                </button>
+                <button id="share-result" class="btn-secondary">
+                    <i class="fas fa-share"></i> 分享成绩
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 移动设备触摸提示 -->
+    <div class="touch-hint" id="touch-hint">
+        <i class="fas fa-hand-point-up"></i>
+        <p>点击颜色后点击下方圆圈放置</p>
+        <button class="dismiss-hint">知道了</button>
+    </div>
+
+    <script src="game.js"></script>
+</body>
+</html>
